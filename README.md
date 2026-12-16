@@ -1,198 +1,237 @@
-# Video hosting platform
+# Video Hosting Platform
+
 A minimalist video hosting platform where authenticated users can upload videos.
-By default all videos are converted to 360p and are public.
-Shows the last 10 uploaded videos by default.
+By default, all videos are converted to 360p and are public. The platform shows the
+last 10 uploaded videos by default.
 
-# Technologies used
+## Technologies Used
+
 **Frontend:** React, Next.js
+
 **Backend:** Node.js deployed on Google Cloud Functions
-*Database:* Google Firestore NoSQL database
-*Runtime:* Docker containers
-*Others:*
-- Google Cloud Storage - for hosting uploaded videos.
-- Google Cloud Pub/Sub - events for processing uploaded videos.
-- Google Cloud Run - running Docker containers.
-- Firebase Auth - signing in users using Google account.
-- Firebase Functions / Google Cloud Functions - custom backend logic.
 
-# Services
-1. `yt-web-client`: React (Next.js) web app for uploading and viewing videos.
-2. `video-processing-service`: Google Cloud Function that listens for Google Cloud Pub/Sub message on HTTP POST route `/process-video` and converts uploaded videos to 360p using FFMPEG library.
-3. `yt-api-service`: Google Cloud Functions for:
-     1. Generating signed URL (used to upload videos)
-     2. Get the latest uploaded videos from Firestore database
+**Database:** Google Firestore NoSQL database
 
-# How to run
-1. Install NodeJS, npm and Docker:
-    1. https://nodejs.org/en/download
-    2. https://nodejs.org/en/download/package-manager
-    3. https://docs.docker.com/engine/install/
-3. Create a Firebase project at https://console.firebase.google.com/ and **enable billing**. Take note of the `<PROJECT_ID>`
-4. Install `gcloud` CLI by following instructions for your OS at https://cloud.google.com/sdk/docs/install and set it up.
-```
-gcloud auth login # Copy the output url and paste it into your browser
-gcloud config set project <PROJECT_ID> # Paste your firebase / google cloud project id here.
-```
-5. Upload `video-processing-service` Docker image to Google Artifact Registry and deploy to Google Cloud Run.
+**Runtime:** Docker containers
 
-**NOTE:** We'll be using US-central-1 location for the Google Cloud project. You can choose whichever location you prefer.
+**Other services:**
 
-Enable artifact registry:
-```
-gcloud services enable artifactregistry.googleapis.com
-```
-(Optional) Update gcloud components:
-```
-gcloud components update
-```
-Create an Artifact registry repo:
-```
-gcloud artifacts repositories create video-processing-repo \
-    --repository-format=docker \
-    --location=us-central-1 \
-    --description="Docker repository for video processing service"
-```
-Build the docker image. With the naming scheme docker knows where to push the image and which project.
-```
-docker build --platform linux/amd64 -t us-central1-docker.pkg.dev/<PROJECT_ID>/video-processing-repo/video-processing-service .
-```
-You may still need to configure Docker to use gcloud as the credential helper.
-```
-gcloud auth configure-docker us-central1-docker.pkg.dev
-```
-Push the Docker image to Google Artifact Registry:
-```
-docker push us-central1-docker.pkg.dev/<PROJECT_ID>/video-processing-repo/video-processing-service
-```
-Lastly, deploy to Cloud Run.
-```
-# Enable cloud run
-gcloud services enable run.googleapis.com
+- Google Cloud Storage for hosting uploaded videos.
+- Google Cloud Pub/Sub for processing uploaded-video events.
+- Google Cloud Run for running Docker containers.
+- Firebase Authentication for signing in users with a Google account.
+- Firebase Functions / Google Cloud Functions for custom backend logic.
 
-# Deploy container to cloud run
-gcloud run deploy video-processing-service --image us-central1-docker.pkg.dev/PROJECT_ID/video-processing-repo/video-processing-service \
-  --region=us-central1 \
-  --platform managed \
-  --timeout=3600 \
-  --memory=1Gi \
-  --cpu=1 \
-  --min-instances=0 \
-  --max-instances=1 \
-  --ingress=internal
-```
+## Services
 
-6. Create a Pub/Sub topic and subscription. (Enter the deployed url of the video-processing-service from previous step in `SERVICE_URL`).
-```
-# Create a `video-uploads-topic` topic
-gcloud pubsub topics create video-uploads-topic
+1. `yt-web-client`: A React (Next.js) web app for uploading and viewing videos.
+2. `video-processing-service`: A Google Cloud Run service that listens for Google
+   Cloud Pub/Sub messages on the HTTP POST route `/process-video` and converts
+   uploaded videos to 360p using FFmpeg.
+3. `yt-api-service`: Google Cloud Functions that:
+   1. Generate signed URLs for uploading videos.
+   2. Get the latest uploaded videos from the Firestore database.
 
-# Create a subscription named `video-uploads-topic-subscription`
-gcloud pubsub subscriptions create video-uploads-topic-subscription \
-    --topic=video-uploads-topic \
-    --push-endpoint=SERVICE_URL \
-    --ack-deadline=600
-```
+## How to Run
 
-7. Create Cloud Storage buckets.
+1. Install Node.js, npm, and Docker:
+   1. [Node.js](https://nodejs.org/en/download)
+   2. [npm](https://nodejs.org/en/download/package-manager)
+   3. [Docker](https://docs.docker.com/engine/install/)
+2. Create a Firebase project at <https://console.firebase.google.com/> and **enable
+   billing**. Make note of the `<PROJECT_ID>`.
+3. Install the `gcloud` CLI by following the [installation
+   instructions](https://cloud.google.com/sdk/docs/install) for your operating
+   system, then set up the CLI:
 
-   **NOTE**: The bucket names should be globally unique.
+   ```bash
+   gcloud auth login
+   gcloud config set project <PROJECT_ID>
+   ```
 
-   We'll create 2 buckets:
-   - one for raw videos (private bucket where users will upload videos to) and
-   - one for processed videos (public bucket to serve processed videos from)
-   We'll also configure the raw videos bucket to send file upload notification to Pub/Sub topic.
-```
-# Create raw videos bucket
-gcloud storage buckets create gs://<BUCKET_NAME> --location=us-central1 --public-access-prevention
+4. Upload the `video-processing-service` Docker image to Google Artifact Registry
+   and deploy it to Google Cloud Run.
 
-# Configure bucket to send file upload notifications to Pub/Sub topic
-gcloud storage buckets notifications create --event-types=OBJECT_FINALIZE --topic=video-uploads-topic gs://<BUCKET_NAME>
-```
-Here we're using the same Pub/Sub topic name created in the previous step
-```
-# Create processed videos bucket
-gcloud storage buckets create gs://<BUCKET_NAME> --location=us-central1 --no-public-access-prevention
-```
+   **Note:** We use the `us-central1` location in the examples below. You can choose
+   another location if preferred.
 
-8. Enable authentication for your Firebase project.
+   Enable Artifact Registry:
 
-Navigate to https://console.firebase.google.com/ and under Build find Authentication and click get started. Then enable "Google" provider.
+   ```bash
+   gcloud services enable artifactregistry.googleapis.com
+   ```
 
-9. Create Firestore Database.
+   Optionally, update the `gcloud` components:
 
-Navigate to https://console.firebase.google.com/ and open Firestore Database within the Build group.
-Click Create Database and choose Start in production mode.
+   ```bash
+   gcloud components update
+   ```
 
-10. Deploy Firebase Functions.
-```
-# Install Firebase CLI.
-npm install -g firebase-tools
+   Create an Artifact Registry repository:
 
-# Authenticate with your Google account.
-firebase login
+   ```bash
+   gcloud artifacts repositories create video-processing-repo \
+     --repository-format=docker \
+     --location=us-central1 \
+     --description="Docker repository for video processing service"
+   ```
 
-# Install npm dependencies
-cd yt-api-service && npm install
+   Build the Docker image. The image name identifies the registry, project, and
+   repository:
 
-# Deploy firebase functions
-firebase deploy --only=functions
-```
+   ```bash
+   docker build --platform linux/amd64 \
+     -t us-central1-docker.pkg.dev/<PROJECT_ID>/video-processing-repo/video-processing-service .
+   ```
 
-11. Grant `generateUploadUrl` function access to Cloud Storage. Also, grant it permission to generate signed URLs.
-```
-SA_EMAIL=$(gcloud functions describe generateUploadUrl \
-    --v2 \
-    --region=us-central1 \
-    --format="value(serviceConfig.serviceAccountEmail)")
+   If needed, configure Docker to use `gcloud` as the credential helper:
 
-gcloud storage buckets add-iam-policy-binding gs://<BUCKET_NAME> \
-    --member="serviceAccount:${SA_EMAIL}" \
-    --role="roles/storage.objectAdmin"
+   ```bash
+   gcloud auth configure-docker us-central1-docker.pkg.dev
+   ```
 
-# Make sure IAM Service Account Credentials API is enabled.
-gcloud services enable iamcredentials.googleapis.com
+   Push the Docker image to Google Artifact Registry:
 
-# Add Service Account Token Creator role to our firebase function via it's service account email
-gcloud iam service-accounts add-iam-policy-binding "$SA_EMAIL" \
-    --member="serviceAccount:${SA_EMAIL}" \
-    --role="roles/iam.serviceAccountTokenCreator"
-```
+   ```bash
+   docker push us-central1-docker.pkg.dev/<PROJECT_ID>/video-processing-repo/video-processing-service
+   ```
 
-12. Enable CORS for our Cloud Storage Bucket
-```
-gcloud storage buckets update gs://<YOUR_RAW_VIDEOS_BUCKET_NAME> --cors-file=utils/gcs-cors.json
-```
+   Enable Cloud Run and deploy the container:
 
-13. Assign invoker role to all users for generateUploadUrl function
-```
-gcloud run services add-iam-policy-binding generateUploadUrl \
-    --member="allUsers" \
-    --role="roles/run.invoker"
-```
+   ```bash
+   gcloud services enable run.googleapis.com
 
-14. Build and deploy `yt-web-client` web app.
-```
-# Create docker repository on Google Artifact Registry
-gcloud artifacts repositories create yt-web-client-repo \
-    --repository-format=docker \
-    --location=us-central1 \
-    --description="Docker repository for video hosting platform web client"
+   gcloud run deploy video-processing-service \
+     --image us-central1-docker.pkg.dev/<PROJECT_ID>/video-processing-repo/video-processing-service \
+     --region=us-central1 \
+     --platform managed \
+     --timeout=3600 \
+     --memory=1Gi \
+     --cpu=1 \
+     --min-instances=0 \
+     --max-instances=1 \
+     --ingress=internal
+   ```
 
-# Build and push the docker image
-cd yt-web-client && docker build --platform=linux/amd64 -t us-central1-docker.pkg.dev/<PROJECT_ID>/yt-web-client-repo/yt-web-client .
-docker push us-central1-docker.pkg.dev/<PROJECT_ID>/yt-web-client-repo/yt-web-client
+5. Create a Pub/Sub topic and subscription. Use the deployed
+   `video-processing-service` URL as `SERVICE_URL`.
 
-# Deploy to Cloud Run
-gcloud run deploy yt-web-client --image us-central1-docker.pkg.dev/PROJECT_ID/yt-web-client-repo/yt-web-client \
-    --region=us-central1 \
-    --platform=managed \
-    --timeout=3600 \
-    --memory=1Gi \
-    --cpu=1 \
-    --min-instances=0 \
-    --max-instances=1
-```
+   ```bash
+   gcloud pubsub topics create video-uploads-topic
 
+   gcloud pubsub subscriptions create video-uploads-topic-subscription \
+     --topic=video-uploads-topic \
+     --push-endpoint=<SERVICE_URL> \
+     --ack-deadline=600
+   ```
 
-## Future scope
-There is a lot of functionality left out on purpose like thumbnails, comments, video descriptions etc. which can be easily implemented.
+6. Create the Cloud Storage buckets.
+
+   **Note:** Bucket names must be globally unique. We create two buckets: a
+   private bucket for raw uploads and a public bucket for processed videos. We
+   also configure the raw-video bucket to send upload notifications to Pub/Sub.
+
+   ```bash
+   gcloud storage buckets create gs://<RAW_VIDEOS_BUCKET_NAME> \
+     --location=us-central1 \
+     --public-access-prevention
+
+   gcloud storage buckets notifications create \
+     --event-types=OBJECT_FINALIZE \
+     --topic=video-uploads-topic \
+     gs://<RAW_VIDEOS_BUCKET_NAME>
+
+   gcloud storage buckets create gs://<PROCESSED_VIDEOS_BUCKET_NAME> \
+     --location=us-central1 \
+     --no-public-access-prevention
+   ```
+
+   The notification uses the same Pub/Sub topic created in the previous step.
+
+7. Enable authentication for the Firebase project:
+
+   1. Open <https://console.firebase.google.com/>.
+   2. Under **Build**, open **Authentication** and select **Get started**.
+   3. Enable the **Google** sign-in provider.
+
+8. Create a Firestore database:
+
+   1. Open <https://console.firebase.google.com/>.
+   2. Under **Build**, open **Firestore Database**.
+   3. Select **Create Database** and choose **Start in production mode**.
+
+9. Deploy the Firebase Functions:
+
+   ```bash
+   npm install -g firebase-tools
+   firebase login
+
+   cd yt-api-service
+   npm install
+   firebase deploy --only=functions
+   ```
+
+10. Grant the `generateUploadUrl` function access to Cloud Storage and permission
+    to generate signed URLs:
+
+    ```bash
+    SA_EMAIL=$(gcloud functions describe generateUploadUrl \
+      --v2 \
+      --region=us-central1 \
+      --format="value(serviceConfig.serviceAccountEmail)")
+
+    gcloud storage buckets add-iam-policy-binding gs://<RAW_VIDEOS_BUCKET_NAME> \
+      --member="serviceAccount:${SA_EMAIL}" \
+      --role="roles/storage.objectAdmin"
+
+    gcloud services enable iamcredentials.googleapis.com
+
+    gcloud iam service-accounts add-iam-policy-binding "$SA_EMAIL" \
+      --member="serviceAccount:${SA_EMAIL}" \
+      --role="roles/iam.serviceAccountTokenCreator"
+    ```
+
+11. Enable CORS for the raw-videos Cloud Storage bucket:
+
+    ```bash
+    gcloud storage buckets update gs://<RAW_VIDEOS_BUCKET_NAME> \
+      --cors-file=utils/gcs-cors.json
+    ```
+
+12. Assign the Cloud Run invoker role to all users for the `generateUploadUrl`
+    function:
+
+    ```bash
+    gcloud run services add-iam-policy-binding generateUploadUrl \
+      --member="allUsers" \
+      --role="roles/run.invoker"
+    ```
+
+13. Build and deploy the `yt-web-client` web app:
+
+    ```bash
+    gcloud artifacts repositories create yt-web-client-repo \
+      --repository-format=docker \
+      --location=us-central1 \
+      --description="Docker repository for video hosting platform web client"
+
+    cd yt-web-client
+    docker build --platform=linux/amd64 \
+      -t us-central1-docker.pkg.dev/<PROJECT_ID>/yt-web-client-repo/yt-web-client .
+    docker push us-central1-docker.pkg.dev/<PROJECT_ID>/yt-web-client-repo/yt-web-client
+
+    gcloud run deploy yt-web-client \
+      --image us-central1-docker.pkg.dev/<PROJECT_ID>/yt-web-client-repo/yt-web-client \
+      --region=us-central1 \
+      --platform=managed \
+      --timeout=3600 \
+      --memory=1Gi \
+      --cpu=1 \
+      --min-instances=0 \
+      --max-instances=1
+    ```
+
+## Future Scope
+
+Potential future functionality includes thumbnails, comments, video descriptions,
+and other features that are currently omitted.
