@@ -3,8 +3,10 @@ import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 
 export function WatchContent() {
-  const videoPrefix =
-    "https://storage.googleapis.com/lokesh-nc-yt-processed-videos/";
+  const processedBucket =
+    process.env.NEXT_PUBLIC_PROCESSED_VIDEO_BUCKET_NAME ??
+    "lokesh-nc-yt-processed-videos";
+  const videoPrefix = `https://storage.googleapis.com/${processedBucket}/`;
   const videoSrc = useSearchParams().get("v");
 
   return (

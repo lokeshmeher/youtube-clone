@@ -32,6 +32,7 @@
 // // });
 
 import * as functions from "firebase-functions";
+import { setGlobalOptions } from "firebase-functions";
 import { onUserCreated } from "firebase-functions/v2/identity";
 import { initializeApp } from "firebase-admin/app";
 import { Firestore } from "firebase-admin/firestore";
@@ -41,12 +42,15 @@ import { Storage } from "@google-cloud/storage";
 import { onCall } from "firebase-functions/v2/https";
 
 initializeApp();
+setGlobalOptions({
+  region: process.env.FUNCTIONS_REGION ?? "us-central1",
+});
 
 const firestore = new Firestore();
 const storage = new Storage();
 
-// Ideally this should be in a config file or environment variable.
-const rawVideoBucketName = "lokesh-nc-yt-raw-videos";
+const rawVideoBucketName =
+  process.env.RAW_VIDEO_BUCKET_NAME ?? "lokesh-nc-yt-raw-videos";
 
 export const createUser = onUserCreated((event) => {
   const user = event.data;

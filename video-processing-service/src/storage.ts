@@ -4,8 +4,10 @@ import ffmpeg from "fluent-ffmpeg";
 
 const storage = new Storage();
 
-const rawVideoBucketName = "lokesh-nc-yt-raw-videos";
-const processedVideoBucketName = "lokesh-nc-yt-processed-videos";
+const rawVideoBucketName =
+  process.env.RAW_VIDEO_BUCKET_NAME ?? "lokesh-nc-yt-raw-videos";
+const processedVideoBucketName =
+  process.env.PROCESSED_VIDEO_BUCKET_NAME ?? "lokesh-nc-yt-processed-videos";
 
 const localRawVideoPath = "./raw-videos";
 const localProcessedVideoPath = "./processed-videos";
