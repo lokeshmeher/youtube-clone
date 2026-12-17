@@ -61,6 +61,22 @@ last 10 uploaded videos by default.
    domain** and press Enter in the terminal. The script then opens the deployed
    web app in your browser.
 
+### Local Next.js development
+
+The deployment script creates `yt-web-client/.env.local` with the prompted
+Firebase and processed-bucket values. That file is ignored by Git and used
+automatically by Next.js.
+
+For a manual local setup, copy
+[`yt-web-client/.env.example`](/Users/lokeshmeher/Code/neetcode%20fullstack%20tutorial/youtube-clone/yt-web-client/.env.example)
+to `yt-web-client/.env.local`, fill in the values, and run:
+
+```bash
+cd yt-web-client
+npm install
+npm run dev
+```
+
 ## Future Scope
 
 Potential future functionality includes thumbnails, comments, video descriptions,

@@ -119,6 +119,16 @@ EOF
 chmod 600 "$SETTINGS_FILE"
 printf 'Saved deployment settings to %s\n' "$SETTINGS_FILE"
 
+cat > "$ROOT_DIR/yt-web-client/.env.local" <<EOF
+NEXT_PUBLIC_FIREBASE_API_KEY=${FIREBASE_API_KEY}
+NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=${FIREBASE_AUTH_DOMAIN}
+NEXT_PUBLIC_FIREBASE_PROJECT_ID=${PROJECT_ID}
+NEXT_PUBLIC_FIREBASE_APP_ID=${FIREBASE_APP_ID}
+NEXT_PUBLIC_PROCESSED_VIDEO_BUCKET_NAME=${PROCESSED_BUCKET_NAME}
+EOF
+chmod 600 "$ROOT_DIR/yt-web-client/.env.local"
+printf 'Created %s for local Next.js development\n' "$ROOT_DIR/yt-web-client/.env.local"
+
 printf '\nThe Firebase project must have billing enabled.\n'
 printf 'Before continuing, create a Firebase Web app in the Firebase console and enable Google sign-in and Firestore in production mode.\n'
 read -r -p 'Have you completed those Firebase console steps? [y/N] ' confirmation
