@@ -64,7 +64,7 @@ app.post("/process-video", async (req, res) => {
       deleteProcessedVideo(outputFileName),
     ]);
     await setVideo(videoId, {
-      status: undefined,
+      status: "failed",
     });
     return res.status(500).send("Processing failed.");
   }
