@@ -168,7 +168,8 @@ if ! gcloud pubsub subscriptions describe video-uploads-topic-subscription \
   gcloud pubsub subscriptions create video-uploads-topic-subscription \
     --topic=video-uploads-topic \
     --push-endpoint="${SERVICE_URL}/process-video" \
-    --ack-deadline=600
+    --ack-deadline=600 \
+    --min-retry-delay=10s
 fi
 
 ensure_bucket "$RAW_BUCKET_NAME" --public-access-prevention
