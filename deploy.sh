@@ -184,7 +184,7 @@ fi
 
 ensure_bucket "$RAW_BUCKET_NAME" --public-access-prevention
 if ! gcloud storage buckets notifications list "gs://${RAW_BUCKET_NAME}" \
-  --format='value(topic)' | grep -Fq 'video-uploads-topic'; then
+  | grep -Fq 'video-uploads-topic'; then
   # Allow the Cloud Storage service agent time to become available.
   sleep 30
   gcloud storage buckets notifications create \
