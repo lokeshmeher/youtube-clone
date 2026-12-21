@@ -1,13 +1,14 @@
 import { getVideos } from "@/lib/firebase/functions";
-import Link from "next/dist/client/link";
+import { Suspense } from "react";
+import Link from "next/link";
 import Image from "next/image";
 import styles from "./page.module.css";
 
-export default async function Home() {
+async function VideoList() {
   const videos = await getVideos();
 
   return (
-    <main>
+    <>
       {videos.map((video) => (
         <Link key={video.filename} href={`/watch?v=${video.filename}`}>
           <Image
@@ -19,6 +20,16 @@ export default async function Home() {
           />
         </Link>
       ))}
+    </>
+  );
+}
+
+export default function Home() {
+  return (
+    <main>
+      <Suspense fallback={<p>Loading videos...</p>}>
+        <VideoList />
+      </Suspense>
     </main>
   );
 }
