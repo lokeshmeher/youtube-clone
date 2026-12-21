@@ -24,7 +24,7 @@ app.post("/process-video", async (req, res) => {
     if (!data.name) {
       throw new Error("Invalid message payload received.");
     }
-    console.info("Received Pub/Sub message:", data);
+    console.info(`Received Pub/Sub message to process file "${data.name}"`);
   } catch (error) {
     console.error("Error parsing message:", error);
     return res.status(400).send("Bad request: missing filename.");
