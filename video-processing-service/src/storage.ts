@@ -8,9 +8,12 @@ const rawVideoBucketName =
   process.env.RAW_VIDEO_BUCKET_NAME ?? "lokesh-nc-yt-raw-videos";
 const processedVideoBucketName =
   process.env.PROCESSED_VIDEO_BUCKET_NAME ?? "lokesh-nc-yt-processed-videos";
+const thumbnailBucketName =
+  process.env.THUMBNAIL_BUCKET_NAME ?? "lokesh-nc-yt-thumbnails";
 
 const localRawVideoPath = "./raw-videos";
 const localProcessedVideoPath = "./processed-videos";
+const localThumbnailPath = "./thumbnails";
 
 /**
  * Ensure directory exists, creating it if necessary.
@@ -29,6 +32,7 @@ function ensureDirectoryExists(path: string) {
 export function setupDirectories() {
   ensureDirectoryExists(localRawVideoPath);
   ensureDirectoryExists(localProcessedVideoPath);
+  ensureDirectoryExists(localThumbnailPath);
 }
 
 /**
@@ -54,6 +58,53 @@ export function convertVideo(
       })
       .save(`${localProcessedVideoPath}/${processedVideoName}`);
   });
+}
+
+/**
+ * Generates a thumbnail from a raw video file in the local directory.
+ * @param rawVideoName - The name of the file to generate a thumbnail from.
+ * @param thumbnailName - The name of the thumbnail to create in the processed directory.
+ * @returns A promise that resolves when the thumbnail has been generated.
+ */
+export function generateThumbnail(
+  rawVideoName: string,
+  thumbnailName: string,
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    ffmpeg(`${localRawVideoPath}/${rawVideoName}`)
+      .on("end", () => {
+        console.log(`Thumbnail generated: ${thumbnailName}`);
+        resolve();
+      })
+      .on("error", (err: any) => {
+        console.error(`Error generating thumbnail: ${err.message}`);
+        reject(err);
+      })
+      .outputOptions("-vcodec", "mjpeg")
+      .screenshots({
+        count: 1,
+        folder: localThumbnailPath,
+        filename: thumbnailName,
+        size: "320x?",
+      });
+  });
+}
+
+export async function uploadThumbnail(thumbnailName: string): Promise<void> {
+  const bucket = storage.bucket(thumbnailBucketName);
+
+  await bucket.upload(`${localThumbnailPath}/${thumbnailName}`, {
+    destination: thumbnailName,
+  });
+  console.log(
+    `${localThumbnailPath}/${thumbnailName} uploaded to gs://${thumbnailBucketName}/${thumbnailName}`,
+  );
+
+  await bucket.file(thumbnailName).makePublic();
+}
+
+export async function deleteThumbnail(thumbnailName: string): Promise<void> {
+  return deleteFile(`${localThumbnailPath}/${thumbnailName}`);
 }
 
 /**

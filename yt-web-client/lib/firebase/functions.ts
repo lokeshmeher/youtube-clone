@@ -24,6 +24,7 @@ export interface Video {
   id?: string;
   uid?: string;
   filename?: string;
+  thumbnail?: string;
   status?: "processing" | "processed" | "failed";
   title?: string;
   description?: string;

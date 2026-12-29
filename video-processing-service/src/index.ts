@@ -4,8 +4,11 @@ import {
   deleteProcessedVideo,
   deleteRawVideo,
   downloadRawVideo,
+  generateThumbnail,
   setupDirectories,
   uploadProcessedVideo,
+  uploadThumbnail,
+  deleteThumbnail,
 } from "./storage";
 import { getVideo, setVideo } from "./firestore";
 
@@ -34,6 +37,7 @@ app.post("/process-video", async (req, res) => {
   const outputFileName = `processed-${inputFileName}`;
   const videoId = inputFileName.split(".")[0];
   const video = await getVideo(videoId);
+  const thumbnailFileName = `thumbnail-${videoId}.jpg`;
 
   if (video?.status === "processing") {
     // Pub/sub will try to redeliver the message until the video is processed.
@@ -54,14 +58,14 @@ app.post("/process-video", async (req, res) => {
   try {
     await convertVideo(inputFileName, outputFileName);
     await uploadProcessedVideo(outputFileName);
+    await generateThumbnail(inputFileName, thumbnailFileName);
+    await uploadThumbnail(thumbnailFileName);
   } catch (error) {
-    console.error(
-      "Error converting video or uploading processed video:",
-      error,
-    );
+    console.error("Error processing video:", error);
     await Promise.all([
       deleteRawVideo(inputFileName),
       deleteProcessedVideo(outputFileName),
+      deleteThumbnail(thumbnailFileName),
     ]);
     await setVideo(videoId, {
       status: "failed",
@@ -72,11 +76,13 @@ app.post("/process-video", async (req, res) => {
   await setVideo(videoId, {
     status: "processed",
     filename: outputFileName,
+    thumbnail: thumbnailFileName,
   });
 
   await Promise.all([
     deleteRawVideo(inputFileName),
     deleteProcessedVideo(outputFileName),
+    deleteThumbnail(thumbnailFileName),
   ]);
 
   res.status(200).send("Processing complete.");

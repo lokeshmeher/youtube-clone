@@ -28,6 +28,7 @@ SAVED_PROJECT_ID=""
 SAVED_LOCATION=""
 SAVED_RAW_BUCKET_NAME=""
 SAVED_PROCESSED_BUCKET_NAME=""
+SAVED_THUMBNAILS_BUCKET_NAME=""
 SAVED_FIREBASE_API_KEY=""
 SAVED_FIREBASE_AUTH_DOMAIN=""
 SAVED_FIREBASE_APP_ID=""
@@ -39,6 +40,7 @@ if [[ -f "$SETTINGS_FILE" ]]; then
       LOCATION) SAVED_LOCATION="$value" ;;
       RAW_BUCKET_NAME) SAVED_RAW_BUCKET_NAME="$value" ;;
       PROCESSED_BUCKET_NAME) SAVED_PROCESSED_BUCKET_NAME="$value" ;;
+      THUMBNAILS_BUCKET_NAME) SAVED_THUMBNAILS_BUCKET_NAME="$value" ;;
       FIREBASE_API_KEY) SAVED_FIREBASE_API_KEY="$value" ;;
       FIREBASE_AUTH_DOMAIN) SAVED_FIREBASE_AUTH_DOMAIN="$value" ;;
       FIREBASE_APP_ID) SAVED_FIREBASE_APP_ID="$value" ;;
@@ -89,6 +91,7 @@ PROJECT_ID="$(prompt_required 'Google Cloud / Firebase project ID' "$SAVED_PROJE
 LOCATION="$(prompt_required 'Google Cloud location (for example us-central1)' "$SAVED_LOCATION")"
 RAW_BUCKET_NAME="$(prompt_required 'Globally unique raw videos bucket name' "$SAVED_RAW_BUCKET_NAME")"
 PROCESSED_BUCKET_NAME="$(prompt_required 'Globally unique processed videos bucket name' "$SAVED_PROCESSED_BUCKET_NAME")"
+THUMBNAILS_BUCKET_NAME="$(prompt_required 'Globally unique thumbnails bucket name' "$SAVED_THUMBNAILS_BUCKET_NAME")"
 FIREBASE_API_KEY="$(prompt_required 'Firebase Web API key' "$SAVED_FIREBASE_API_KEY")"
 FIREBASE_AUTH_DOMAIN="$(prompt_required 'Firebase Auth domain (for example my-project.firebaseapp.com)' "$SAVED_FIREBASE_AUTH_DOMAIN")"
 FIREBASE_APP_ID="$(prompt_required 'Firebase Web app ID' "$SAVED_FIREBASE_APP_ID")"
@@ -101,8 +104,14 @@ if [[ ! "$PROCESSED_BUCKET_NAME" =~ ^[a-z0-9][a-z0-9._-]{1,61}[a-z0-9]$ ]]; then
   printf 'Invalid processed bucket name: use 3-63 lowercase letters, numbers, dots, underscores, or hyphens; start and end with a letter or number.\n' >&2
   exit 1
 fi
-if [[ "$RAW_BUCKET_NAME" == "$PROCESSED_BUCKET_NAME" ]]; then
-  printf 'Raw and processed bucket names must be different.\n' >&2
+if [[ ! "$THUMBNAILS_BUCKET_NAME" =~ ^[a-z0-9][a-z0-9._-]{1,61}[a-z0-9]$ ]]; then
+  printf 'Invalid thumbnails bucket name: use 3-63 lowercase letters, numbers, dots, underscores, or hyphens; start and end with a letter or number.\n' >&2
+  exit 1
+fi
+if [[ "$RAW_BUCKET_NAME" == "$PROCESSED_BUCKET_NAME" \
+  || "$RAW_BUCKET_NAME" == "$THUMBNAILS_BUCKET_NAME" \
+  || "$PROCESSED_BUCKET_NAME" == "$THUMBNAILS_BUCKET_NAME" ]]; then
+  printf 'Raw, processed, and thumbnails bucket names must be different.\n' >&2
   exit 1
 fi
 
@@ -112,6 +121,7 @@ PROJECT_ID=${PROJECT_ID}
 LOCATION=${LOCATION}
 RAW_BUCKET_NAME=${RAW_BUCKET_NAME}
 PROCESSED_BUCKET_NAME=${PROCESSED_BUCKET_NAME}
+THUMBNAILS_BUCKET_NAME=${THUMBNAILS_BUCKET_NAME}
 FIREBASE_API_KEY=${FIREBASE_API_KEY}
 FIREBASE_AUTH_DOMAIN=${FIREBASE_AUTH_DOMAIN}
 FIREBASE_APP_ID=${FIREBASE_APP_ID}
@@ -125,6 +135,7 @@ NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=${FIREBASE_AUTH_DOMAIN}
 NEXT_PUBLIC_FIREBASE_PROJECT_ID=${PROJECT_ID}
 NEXT_PUBLIC_FIREBASE_APP_ID=${FIREBASE_APP_ID}
 NEXT_PUBLIC_PROCESSED_VIDEO_BUCKET_NAME=${PROCESSED_BUCKET_NAME}
+NEXT_PUBLIC_THUMBNAILS_BUCKET_NAME=${THUMBNAILS_BUCKET_NAME}
 EOF
 chmod 600 "$ROOT_DIR/yt-web-client/.env.local"
 printf 'Created %s for local Next.js development\n' "$ROOT_DIR/yt-web-client/.env.local"
@@ -193,6 +204,7 @@ if ! gcloud storage buckets notifications list "gs://${RAW_BUCKET_NAME}" \
     "gs://${RAW_BUCKET_NAME}"
 fi
 ensure_bucket "$PROCESSED_BUCKET_NAME" --no-public-access-prevention
+ensure_bucket "$THUMBNAILS_BUCKET_NAME" --no-public-access-prevention
 
 FUNCTIONS_ENV_FILE="$ROOT_DIR/yt-api-service/functions/.env.${PROJECT_ID}"
 cat > "$FUNCTIONS_ENV_FILE" <<EOF
