@@ -173,7 +173,7 @@ gcloud run deploy video-processing-service \
   --min-instances=0 \
   --max-instances=1 \
   --ingress=internal \
-  --set-env-vars="RAW_VIDEO_BUCKET_NAME=${RAW_BUCKET_NAME},PROCESSED_VIDEO_BUCKET_NAME=${PROCESSED_BUCKET_NAME}"
+  --set-env-vars="RAW_VIDEO_BUCKET_NAME=${RAW_BUCKET_NAME},PROCESSED_VIDEO_BUCKET_NAME=${PROCESSED_BUCKET_NAME},THUMBNAIL_BUCKET_NAME=${THUMBNAILS_BUCKET_NAME}"
 
 SERVICE_URL="$(gcloud run services describe video-processing-service \
   --region="$LOCATION" \
@@ -261,6 +261,7 @@ docker build --platform linux/amd64 \
   --build-arg "NEXT_PUBLIC_FIREBASE_PROJECT_ID=${PROJECT_ID}" \
   --build-arg "NEXT_PUBLIC_FIREBASE_APP_ID=${FIREBASE_APP_ID}" \
   --build-arg "NEXT_PUBLIC_PROCESSED_VIDEO_BUCKET_NAME=${PROCESSED_BUCKET_NAME}" \
+  --build-arg "NEXT_PUBLIC_THUMBNAILS_BUCKET_NAME=${THUMBNAILS_BUCKET_NAME}" \
   -t "$WEB_IMAGE" "$ROOT_DIR/yt-web-client"
 docker push "$WEB_IMAGE"
 gcloud run deploy yt-web-client \
