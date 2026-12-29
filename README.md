@@ -79,5 +79,5 @@ npm run dev
 
 ## Future Scope
 
-Potential future functionality includes thumbnails, comments, video descriptions,
+Potential future functionality includes comments, video descriptions,
 and other features that are currently omitted.
