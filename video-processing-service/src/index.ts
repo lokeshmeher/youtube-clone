@@ -52,10 +52,8 @@ app.post("/process-video", async (req, res) => {
     });
   }
 
-  // Download the raw video from the cloud storage bucket.
-  await downloadRawVideo(inputFileName);
-
   try {
+    await downloadRawVideo(inputFileName);
     await convertVideo(inputFileName, outputFileName);
     await uploadProcessedVideo(outputFileName);
     await generateThumbnail(inputFileName, thumbnailFileName);
