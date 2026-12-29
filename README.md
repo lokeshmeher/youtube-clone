@@ -68,7 +68,7 @@ Firebase and processed-bucket values. That file is ignored by Git and used
 automatically by Next.js.
 
 For a manual local setup, copy
-[`yt-web-client/.env.example`](/Users/lokeshmeher/Code/neetcode%20fullstack%20tutorial/youtube-clone/yt-web-client/.env.example)
+[`yt-web-client/.env.example`](yt-web-client/.env.example)
 to `yt-web-client/.env.local`, fill in the values, and run:
 
 ```bash
