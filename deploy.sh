@@ -215,7 +215,7 @@ EOF
 (
   cd "$ROOT_DIR/yt-api-service"
   npm --prefix functions install
-  firebase deploy --only=functions --project="$PROJECT_ID"
+  firebase deploy --only=functions,firestore:indexes --project="$PROJECT_ID"
 )
 
 SA_EMAIL="$(gcloud functions describe generateUploadUrl \

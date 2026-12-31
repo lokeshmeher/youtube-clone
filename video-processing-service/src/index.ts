@@ -1,4 +1,5 @@
 import express from "express";
+import { Timestamp } from "firebase-admin/firestore";
 import {
   convertVideo,
   deleteProcessedVideo,
@@ -49,6 +50,7 @@ app.post("/process-video", async (req, res) => {
       id: videoId,
       uid: videoId.split("-")[0],
       status: "processing",
+      createdAt: video.createdAt ?? Timestamp.now(),
     });
   }
 

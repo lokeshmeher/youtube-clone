@@ -35,7 +35,7 @@ import * as functions from "firebase-functions";
 import { setGlobalOptions } from "firebase-functions";
 import { onUserCreated } from "firebase-functions/v2/identity";
 import { initializeApp } from "firebase-admin/app";
-import { Firestore } from "firebase-admin/firestore";
+import { Firestore, Timestamp } from "firebase-admin/firestore";
 import * as logger from "firebase-functions/logger";
 
 import { Storage } from "@google-cloud/storage";
@@ -105,12 +105,14 @@ export interface Video {
   status?: "processing" | "processed" | "failed";
   title?: string;
   description?: string;
+  createdAt?: Timestamp;
 }
 
 export const getVideos = onCall({ maxInstances: 1 }, async () => {
   const querySnapshot = await firestore
     .collection(videoCollectionId)
     .where("status", "==", "processed")
+    .orderBy("createdAt", "desc")
     .limit(10)
     .get();
   return querySnapshot.docs.map((doc) => doc.data());

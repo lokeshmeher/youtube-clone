@@ -1,4 +1,5 @@
 import { httpsCallable } from "firebase/functions";
+import type { Timestamp } from "firebase/firestore";
 import { functions } from "./index";
 
 const generateUploadUrlFunction = httpsCallable(functions, "generateUploadUrl");
@@ -28,6 +29,7 @@ export interface Video {
   status?: "processing" | "processed" | "failed";
   title?: string;
   description?: string;
+  createdAt?: Timestamp;
 }
 
 export async function getVideos() {

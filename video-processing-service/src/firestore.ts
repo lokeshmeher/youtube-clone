@@ -1,5 +1,5 @@
 import { applicationDefault, initializeApp } from "firebase-admin/app";
-import { Firestore } from "firebase-admin/firestore";
+import { Firestore, Timestamp } from "firebase-admin/firestore";
 
 initializeApp({
   credential: applicationDefault(),
@@ -25,6 +25,7 @@ export interface Video {
   status?: "processing" | "processed" | "failed";
   title?: string;
   description?: string;
+  createdAt?: Timestamp;
 }
 
 export async function getVideo(videoId: string) {
